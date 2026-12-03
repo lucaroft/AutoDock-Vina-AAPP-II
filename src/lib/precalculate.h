@@ -14,8 +14,8 @@
    See the License for the specific language governing permissions and
    limitations under the License.
 
-   Author: Dr. Oleg Trott <ot14@columbia.edu>, 
-           The Olson Lab, 
+   Author: Dr. Oleg Trott <ot14@columbia.edu>,
+           The Olson Lab,
            The Scripps Research Institute
 
 */
@@ -26,21 +26,22 @@
 #include "scoring_function.h"
 #include "matrix.h"
 
-
-//Forward declaration
+// Forward declaration
 struct model;
 
 struct precalculate_element
 {
 public:
-    precalculate_element(sz n, fl factor_) : fast(n, 0), smooth(n, pr(0, 0)), factor(factor_) { }
-    fl eval_fast(fl r2) const{
+    precalculate_element(sz n, fl factor_) : fast(n, 0), smooth(n, pr(0, 0)), factor(factor_) {}
+    fl eval_fast(fl r2) const
+    {
         assert(r2 * factor < fast.size());
         sz i = sz(factor * r2); // r2 is expected < cutoff_sqr, and cutoff_sqr * factor + 1 < n, so no overflow
         assert(i < fast.size());
         return fast[i];
     };
-    pr eval_deriv(fl r2) const{
+    pr eval_deriv(fl r2) const
+    {
         fl r2_factored = factor * r2;
         assert(r2_factored + 1 < smooth.size());
         sz i1 = sz(r2_factored);
@@ -56,16 +57,19 @@ public:
         fl dor = p1.second + rem * (p2.second - p1.second);
         return pr(e, dor);
     };
-    void init_from_smooth_fst(const flv &rs){
+    void init_from_smooth_fst(const flv &rs)
+    {
         sz n = smooth.size();
         VINA_CHECK(rs.size() == n);
         VINA_CHECK(fast.size() == n);
-        VINA_FOR(i, n) {
+        VINA_FOR(i, n)
+        {
             // calculate dor's
             fl &dor = smooth[i].second;
             if (i == 0 || i == n - 1)
                 dor = 0;
-            else {
+            else
+            {
                 fl delta = rs[i + 1] - rs[i - 1];
                 fl r = rs[i];
                 dor = (smooth[i + 1].first - smooth[i - 1].first) / (delta * r);
@@ -76,16 +80,19 @@ public:
             fast[i] = (f2 + f1) / 2;
         }
     };
-    sz min_smooth_fst() const{
+    sz min_smooth_fst() const
+    {
         sz tmp = 0; // returned if smooth.empty()
-        VINA_FOR_IN(i_inv, smooth) {
+        VINA_FOR_IN(i_inv, smooth)
+        {
             sz i = smooth.size() - i_inv - 1; // i_inv < smooth.size()  => i_inv + 1 <= smooth.size()
             if (i_inv == 0 || smooth[i].first < smooth[tmp].first)
                 tmp = i;
         }
         return tmp;
     };
-    void widen_smooth_fst(const flv &rs, fl left, fl right){
+    void widen_smooth_fst(const flv &rs, fl left, fl right)
+    {
         flv tmp(smooth.size(), 0); // the new smooth[].first's
         sz min_index = min_smooth_fst();
         VINA_CHECK(min_index < rs.size()); // won't hold for n == 0
@@ -111,7 +118,8 @@ public:
         VINA_FOR_IN(i, smooth)
         smooth[i].first = tmp[i];
     };
-    void widen(const flv &rs, fl left, fl right){
+    void widen(const flv &rs, fl left, fl right)
+    {
         widen_smooth_fst(rs, left, right);
         init_from_smooth_fst(rs);
     };
@@ -121,16 +129,17 @@ private:
     fl factor;
 };
 
-struct precalculate 
+struct precalculate
 {
 public:
-    precalculate() { }
-    precalculate(const ScoringFunction& sf, fl v=max_fl, fl factor=32){
+    precalculate() {}
+    precalculate(const ScoringFunction &sf, fl v = max_fl, fl factor = 32)
+    {
         m_factor = factor;
         m_cutoff_sqr = sqr(sf.get_cutoff());
         m_max_cutoff_sqr = sqr(sf.get_max_cutoff());
         m_n = sz(m_factor * m_cutoff_sqr) + 3; // only queried for r2 <= cutoff_sqr (grid maps and non_cache)
-        //std::cout << "-- DEBUG -- sf.cutoff^2 in precalculate = " << m_max_cutoff_sqr << "\n";
+        // std::cout << "-- DEBUG -- sf.cutoff^2 in precalculate = " << m_max_cutoff_sqr << "\n";
         triangular_matrix<precalculate_element> data(num_atom_types(sf.get_atom_typing()), precalculate_element(m_n, m_factor));
 
         VINA_CHECK(m_factor > epsilon_fl);
@@ -157,28 +166,33 @@ public:
 
         m_data = data;
     };
-    fl eval_fast(sz type_pair_index, fl r2) const{
+    fl eval_fast(sz type_pair_index, fl r2) const
+    {
         assert(r2 <= m_cutoff_sqr);
         return m_data(type_pair_index).eval_fast(r2);
     };
-    pr eval_deriv(sz type_pair_index, fl r2) const{
+    pr eval_deriv(sz type_pair_index, fl r2) const
+    {
         assert(r2 <= m_cutoff_sqr);
         return m_data(type_pair_index).eval_deriv(r2);
     };
     sz index_permissive(sz t1, sz t2) const { return m_data.index_permissive(t1, t2); }
     fl cutoff_sqr() const { return m_cutoff_sqr; }
     fl max_cutoff_sqr() const { return m_max_cutoff_sqr; }
-    void widen(fl left, fl right){
+    void widen(fl left, fl right)
+    {
         flv rs = calculate_rs();
         VINA_FOR(t1, m_data.dim())
         VINA_RANGE(t2, t1, m_data.dim())
         m_data(t1, t2).widen(rs, left, right);
     };
+
 private:
-    flv calculate_rs() const{
+    flv calculate_rs() const
+    {
         flv tmp(m_n, 0);
         VINA_FOR(i, m_n)
-            tmp[i] = std::sqrt(i / m_factor);
+        tmp[i] = std::sqrt(i / m_factor);
         return tmp;
     };
 
@@ -193,8 +207,9 @@ private:
 struct precalculate_byatom
 {
 public:
-    precalculate_byatom() { }
-    precalculate_byatom(const ScoringFunction &sf, const model &model, fl v=max_fl, fl factor=32){
+    precalculate_byatom() {}
+    precalculate_byatom(const ScoringFunction &sf, const model &model, fl v = max_fl, fl factor = 32)
+    {
         // sf should not be discontinuous, even near cutoff, for the sake of the derivatives
         m_factor = factor;
         m_cutoff_sqr = sqr(sf.get_cutoff());
@@ -209,14 +224,17 @@ public:
         // so build one table per pair of distinct types rather than per pair of atoms.
         atomv types;
         m_type.resize(n_atoms);
-        VINA_FOR(i, n_atoms) {
+        VINA_FOR(i, n_atoms)
+        {
             sz t = 0;
-            for (; t < types.size(); ++t) {
+            for (; t < types.size(); ++t)
+            {
                 if (sf.get_atom_typing() == atom_type::XS ? atoms[i].xs == types[t].xs
-                    : (atoms[i].ad == types[t].ad && atoms[i].xs == types[t].xs && atoms[i].charge == types[t].charge))
+                                                          : (atoms[i].ad == types[t].ad && atoms[i].xs == types[t].xs && atoms[i].charge == types[t].charge))
                     break;
             }
-            if (t == types.size()) types.push_back(atoms[i]);
+            if (t == types.size())
+                types.push_back(atoms[i]);
             m_type[i] = t;
         }
         triangular_matrix<precalculate_element> data(types.size(), precalculate_element(m_n, m_factor));
@@ -244,29 +262,39 @@ public:
         }
         m_data = data;
     };
-    fl eval_fast(sz i, sz j, fl r2) const{
+    fl eval_fast(sz i, sz j, fl r2) const
+    {
         assert(r2 <= m_max_cutoff_sqr);
         return m_data(index_permissive(i, j)).eval_fast(r2);
     };
-    pr eval_deriv(sz i, sz j, fl r2) const{
+    pr eval_deriv(sz i, sz j, fl r2) const
+    {
         assert(r2 <= m_max_cutoff_sqr);
         return m_data(index_permissive(i, j)).eval_deriv(r2);
     };
+    pr eval_deriv_index(sz idx, fl r2) const
+    {
+        assert(r2 <= m_max_cutoff_sqr);
+        return m_data(idx).eval_deriv(r2);
+    }
     sz index_permissive(sz i, sz j) const { return m_data.index_permissive(m_type[i], m_type[j]); }
     fl cutoff_sqr() const { return m_cutoff_sqr; }
     fl max_cutoff_sqr() const { return m_max_cutoff_sqr; }
     sz get_factor() const { return m_factor; }
-    void widen(fl left, fl right){
+    void widen(fl left, fl right)
+    {
         flv rs = calculate_rs();
         VINA_FOR(t1, m_data.dim())
         VINA_RANGE(t2, t1, m_data.dim())
         m_data(t1, t2).widen(rs, left, right);
     };
+
 private:
-    flv calculate_rs() const{
+    flv calculate_rs() const
+    {
         flv tmp(m_n, 0);
         VINA_FOR(i, m_n)
-            tmp[i] = std::sqrt(i / m_factor);
+        tmp[i] = std::sqrt(i / m_factor);
         return tmp;
     };
 

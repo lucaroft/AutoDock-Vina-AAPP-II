@@ -14,7 +14,7 @@
    See the License for the specific language governing permissions and
    limitations under the License.
 
-   Author: Dr. Oleg Trott <ot14@columbia.edu>, 
+   Author: Dr. Oleg Trott <ot14@columbia.edu>,
 		   The Olson Lab,
 		   The Scripps Research Institute
 
@@ -24,8 +24,8 @@
 #include "scoring_function.h"
 #include "precalculate.h"
 
-
-void Vina::cite() {
+void Vina::cite()
+{
 	const std::string cite_message = "\
 #################################################################\n\
 # If you used AutoDock Vina in your work, please cite:          #\n\
@@ -48,18 +48,23 @@ void Vina::cite() {
 	std::cout << cite_message << '\n';
 }
 
-int Vina::generate_seed(const int seed) {
+int Vina::generate_seed(const int seed)
+{
 	// Seed generator, if the global seed (m_seed) was defined to 0
 	// it seems that we want to generate random seed, otherwise it means
 	// that we want to use a particular seed.
-	if (seed == 0) {
+	if (seed == 0)
+	{
 		return auto_seed();
-	} else {
+	}
+	else
+	{
 		return seed;
 	}
 }
 
-void Vina::set_receptor(const std::string& rigid_name, const std::string& flex_name) {
+void Vina::set_receptor(const std::string &rigid_name, const std::string &flex_name)
+{
 	// Read the receptor PDBQT file
 	/* CONDITIONS:
 		- 1. AD4/Vina rigid  NO, flex  NO: FAIL
@@ -70,11 +75,14 @@ void Vina::set_receptor(const std::string& rigid_name, const std::string& flex_n
 		- 6. Vina     rigid YES, flex  NO: SUCCESS
 		- 7. Vina     rigid  NO, flex YES: SUCCESS (need to read maps later)
 	*/
-	if (rigid_name.empty() && flex_name.empty() && m_sf_choice == SF_VINA) {
+	if (rigid_name.empty() && flex_name.empty() && m_sf_choice == SF_VINA)
+	{
 		// CONDITION 1
 		std::cerr << "ERROR: No (rigid) receptor or flexible residues were specified. (vina.cpp)\n";
 		exit(EXIT_FAILURE);
-	} else if (m_sf_choice == SF_AD42 && !rigid_name.empty()) {
+	}
+	else if (m_sf_choice == SF_AD42 && !rigid_name.empty())
+	{
 		// CONDITIONS 2, 3
 		std::cerr << "ERROR: Only flexible residues allowed with the AD4 scoring function. No (rigid) receptor.\n";
 		exit(EXIT_FAILURE);
@@ -90,21 +98,26 @@ void Vina::set_receptor(const std::string& rigid_name, const std::string& flex_n
 	m_map_initialized = false;
 }
 
-void Vina::set_ligand_from_string(const std::string& ligand_string) {
+void Vina::set_ligand_from_string(const std::string &ligand_string)
+{
 	// Read ligand PDBQT string and add it to the model
-	if (ligand_string.empty()) {
+	if (ligand_string.empty())
+	{
 		std::cerr << "ERROR: Cannot read ligand file. Ligand string is empty.\n";
 		exit(EXIT_FAILURE);
 	}
 
 	atom_type::t atom_typing = m_scoring_function->get_atom_typing();
 
-	if (!m_receptor_initialized) {
+	if (!m_receptor_initialized)
+	{
 		// This situation will happen if we don't need a receptor and we are using affinity maps
 		model m(atom_typing);
 		m_model = m;
 		m_receptor = m;
-	} else {
+	}
+	else
+	{
 		// Replace current model with receptor and reinitialize poses
 		m_model = m_receptor;
 	}
@@ -114,16 +127,21 @@ void Vina::set_ligand_from_string(const std::string& ligand_string) {
 
 	// Because we precalculate ligand atoms interactions
 	precalculate_byatom precalculated_byatom(*m_scoring_function, m_model);
+	m_model.initialize_pair_indices(precalculated_byatom);
 
 	// Check that all atom types are in the grid (if initialized)
-	if (m_map_initialized) {
+	if (m_map_initialized)
+	{
 		szv atom_types = m_model.get_movable_atom_types(atom_typing);
 
-		if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO) {
-			if(!m_grid.are_atom_types_grid_initialized(atom_types))
+		if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO)
+		{
+			if (!m_grid.are_atom_types_grid_initialized(atom_types))
 				exit(EXIT_FAILURE);
-		} else {
-			if(!m_ad4grid.are_atom_types_grid_initialized(atom_types))
+		}
+		else
+		{
+			if (!m_ad4grid.are_atom_types_grid_initialized(atom_types))
 				exit(EXIT_FAILURE);
 		}
 	}
@@ -135,40 +153,50 @@ void Vina::set_ligand_from_string(const std::string& ligand_string) {
 	m_ligand_initialized = true;
 }
 
-void Vina::set_ligand_from_string(const std::vector<std::string>& ligand_string) {
+void Vina::set_ligand_from_string(const std::vector<std::string> &ligand_string)
+{
 	// Read ligand PDBQT strings and add them to the model
-	if (ligand_string.empty()) {
+	if (ligand_string.empty())
+	{
 		std::cerr << "ERROR: Cannot read ligand list. Ligands list is empty.\n";
 		exit(EXIT_FAILURE);
 	}
 
 	atom_type::t atom_typing = m_scoring_function->get_atom_typing();
 
-	if (!m_receptor_initialized) {
+	if (!m_receptor_initialized)
+	{
 		// This situation will happen if we don't need a receptor and we are using affinity maps
 		model m(atom_typing);
 		m_model = m;
 		m_receptor = m;
-	} else {
+	}
+	else
+	{
 		// Replace current model with receptor and reinitialize poses
 		m_model = m_receptor;
 	}
 
 	VINA_RANGE(i, 0, ligand_string.size())
-		m_model.append(parse_ligand_pdbqt_from_string(ligand_string[i], atom_typing));
+	m_model.append(parse_ligand_pdbqt_from_string(ligand_string[i], atom_typing));
 
 	// Because we precalculate ligand atoms interactions
 	precalculate_byatom precalculated_byatom(*m_scoring_function, m_model);
+	m_model.initialize_pair_indices(precalculated_byatom);
 
 	// Check that all atom types are in the grid (if initialized)
-	if (m_map_initialized) {
+	if (m_map_initialized)
+	{
 		szv atom_types = m_model.get_movable_atom_types(atom_typing);
 
-		if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO) {
-			if(!m_grid.are_atom_types_grid_initialized(atom_types))
+		if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO)
+		{
+			if (!m_grid.are_atom_types_grid_initialized(atom_types))
 				exit(EXIT_FAILURE);
-		} else {
-			if(!m_ad4grid.are_atom_types_grid_initialized(atom_types))
+		}
+		else
+		{
+			if (!m_ad4grid.are_atom_types_grid_initialized(atom_types))
 				exit(EXIT_FAILURE);
 		}
 	}
@@ -180,15 +208,17 @@ void Vina::set_ligand_from_string(const std::vector<std::string>& ligand_string)
 	m_ligand_initialized = true;
 }
 
-void Vina::set_ligand_from_file(const std::string& ligand_name) {
+void Vina::set_ligand_from_file(const std::string &ligand_name)
+{
 	set_ligand_from_string(get_file_contents(ligand_name));
 }
 
-void Vina::set_ligand_from_file(const std::vector<std::string>& ligand_name) {
+void Vina::set_ligand_from_file(const std::vector<std::string> &ligand_name)
+{
 	std::vector<std::string> ligand_string;
 
 	VINA_RANGE(i, 0, ligand_name.size())
-		ligand_string.push_back(get_file_contents(ligand_name[i]));
+	ligand_string.push_back(get_file_contents(ligand_name[i]));
 
 	set_ligand_from_string(ligand_string);
 }
@@ -217,10 +247,12 @@ void Vina::set_ligand(std::vector<OpenBabel::OBMol*> mol) {
 
 void Vina::set_vina_weights(double weight_gauss1, double weight_gauss2, double weight_repulsion,
 							double weight_hydrophobic, double weight_hydrogen, double weight_glue,
-							double weight_rot) {
+							double weight_rot)
+{
 	flv weights;
 
-	if (m_sf_choice == SF_VINA) {
+	if (m_sf_choice == SF_VINA)
+	{
 		weights.push_back(weight_gauss1);
 		weights.push_back(weight_gauss2);
 		weights.push_back(weight_repulsion);
@@ -239,10 +271,12 @@ void Vina::set_vina_weights(double weight_gauss1, double weight_gauss2, double w
 
 void Vina::set_vinardo_weights(double weight_gauss1, double weight_repulsion,
 							   double weight_hydrophobic, double weight_hydrogen, double weight_glue,
-							   double weight_rot) {
+							   double weight_rot)
+{
 	flv weights;
 
-	if (m_sf_choice == SF_VINARDO) {
+	if (m_sf_choice == SF_VINARDO)
+	{
 		weights.push_back(weight_gauss1);
 		weights.push_back(weight_repulsion);
 		weights.push_back(weight_hydrophobic);
@@ -258,12 +292,14 @@ void Vina::set_vinardo_weights(double weight_gauss1, double weight_repulsion,
 	}
 }
 
-void Vina::set_ad4_weights(double weight_ad4_vdw , double weight_ad4_hb,
+void Vina::set_ad4_weights(double weight_ad4_vdw, double weight_ad4_hb,
 						   double weight_ad4_elec, double weight_ad4_dsolv,
-						   double weight_glue, double weight_ad4_rot) {
+						   double weight_glue, double weight_ad4_rot)
+{
 	flv weights;
 
-	if (m_sf_choice == SF_AD42) {
+	if (m_sf_choice == SF_AD42)
+	{
 		weights.push_back(weight_ad4_vdw);
 		weights.push_back(weight_ad4_hb);
 		weights.push_back(weight_ad4_elec);
@@ -279,12 +315,14 @@ void Vina::set_ad4_weights(double weight_ad4_vdw , double weight_ad4_hb,
 	}
 }
 
-void Vina::set_forcefield() {
-    // Store in Vina object
-    m_scoring_function = std::make_shared<ScoringFunction>(m_sf_choice, m_weights);
+void Vina::set_forcefield()
+{
+	// Store in Vina object
+	m_scoring_function = std::make_shared<ScoringFunction>(m_sf_choice, m_weights);
 }
 
-std::vector<double> Vina::grid_dimensions_from_ligand(double buffer_size) {
+std::vector<double> Vina::grid_dimensions_from_ligand(double buffer_size)
+{
 	std::vector<double> box_dimensions(6, 0);
 	std::vector<double> box_center(3, 0);
 	std::vector<double> max_distance(3, 0);
@@ -293,10 +331,12 @@ std::vector<double> Vina::grid_dimensions_from_ligand(double buffer_size) {
 	box_center = m_model.center();
 
 	// Get the furthest atom coordinates from the center in each dimensions
-	VINA_FOR(i, m_model.num_movable_atoms()) {
-		const vec& atom_coords = m_model.get_coords(i);
+	VINA_FOR(i, m_model.num_movable_atoms())
+	{
+		const vec &atom_coords = m_model.get_coords(i);
 
-		VINA_FOR_IN(j, atom_coords) {
+		VINA_FOR_IN(j, atom_coords)
+		{
 			double distance = std::fabs(box_center[j] - atom_coords[j]);
 
 			if (max_distance[j] < distance)
@@ -315,17 +355,25 @@ std::vector<double> Vina::grid_dimensions_from_ligand(double buffer_size) {
 	return box_dimensions;
 }
 
-void Vina::compute_vina_maps(double center_x, double center_y, double center_z, double size_x, double size_y, double size_z, double granularity, bool force_even_voxels) {
+void Vina::compute_vina_maps(double center_x, double center_y, double center_z, double size_x, double size_y, double size_z, double granularity, bool force_even_voxels)
+{
 	// Setup the search box
 	// Check first that the receptor was added
-	if (m_sf_choice == SF_AD42) {
+	if (m_sf_choice == SF_AD42)
+	{
 		throw vina_runtime_error("Cannot compute Vina affinity maps using the AD4 scoring function.");
-	} else if (!m_receptor_initialized) {
+	}
+	else if (!m_receptor_initialized)
+	{
 		// m_model
 		throw vina_runtime_error("Cannot compute Vina or Vinardo affinity maps. The (rigid) receptor was not initialized.");
-	} else if (size_x <= 0 || size_y <= 0 || size_z <= 0) {
+	}
+	else if (size_x <= 0 || size_y <= 0 || size_z <= 0)
+	{
 		throw vina_runtime_error("Grid box dimensions must be greater than 0 Angstrom");
-	} else if (size_x * size_y * size_z > 27e3) {
+	}
+	else if (size_x * size_y * size_z > 27e3)
+	{
 		std::cerr << "WARNING: Search space volume is greater than 27000 Angstrom^3 (See FAQ)\n";
 	}
 
@@ -346,7 +394,8 @@ void Vina::compute_vina_maps(double center_x, double center_y, double center_z, 
 		atom_types = m_scoring_function->get_atom_types();
 
 	// Grid dimensions
-	VINA_FOR_IN(i, gd) {
+	VINA_FOR_IN(i, gd)
+	{
 		gd[i].n_voxels = sz(std::ceil(span[i] / granularity));
 
 		// If odd n_voxels increment by 1
@@ -376,7 +425,8 @@ void Vina::compute_vina_maps(double center_x, double center_y, double center_z, 
 	done(m_verbosity, 0);
 
 	// create non_cache for scoring with explicit receptor atoms (instead of grids)
-	if (!m_no_refine) {
+	if (!m_no_refine)
+	{
 		non_cache nc(m_model, gd, &m_precalculated_sf, slope);
 		m_non_cache = nc;
 	}
@@ -386,17 +436,21 @@ void Vina::compute_vina_maps(double center_x, double center_y, double center_z, 
 	m_map_initialized = true;
 }
 
-void Vina::load_maps(std::string maps) {
+void Vina::load_maps(std::string maps)
+{
 	const fl slope = 1e6; // FIXME: too large? used to be 100
 	grid_dims gd;
 
-	if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO) {
+	if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO)
+	{
 		doing("Reading Vina maps", m_verbosity, 0);
 		cache grid(slope);
 		grid.read(maps);
 		done(m_verbosity, 0);
 		m_grid = grid;
-	} else {
+	}
+	else
+	{
 		doing("Reading AD4.2 maps", m_verbosity, 0);
 		ad4cache grid(slope);
 		grid.read(maps);
@@ -405,15 +459,19 @@ void Vina::load_maps(std::string maps) {
 	}
 
 	// Check that all the affinity map are present for ligands/flex residues (if initialized already)
-	if (m_ligand_initialized) {
+	if (m_ligand_initialized)
+	{
 		atom_type::t atom_typing = m_scoring_function->get_atom_typing();
 		szv atom_types = m_model.get_movable_atom_types(atom_typing);
 
-		if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO) {
-			if(!m_grid.are_atom_types_grid_initialized(atom_types))
+		if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO)
+		{
+			if (!m_grid.are_atom_types_grid_initialized(atom_types))
 				exit(EXIT_FAILURE);
-		} else {
-			if(!m_ad4grid.are_atom_types_grid_initialized(atom_types))
+		}
+		else
+		{
+			if (!m_ad4grid.are_atom_types_grid_initialized(atom_types))
 				exit(EXIT_FAILURE);
 		}
 	}
@@ -422,9 +480,11 @@ void Vina::load_maps(std::string maps) {
 	m_map_initialized = true;
 }
 
-void Vina::write_maps(const std::string& map_prefix, const std::string& gpf_filename,
-					  const std::string& fld_filename, const std::string& receptor_filename) {
-	if (!m_map_initialized) {
+void Vina::write_maps(const std::string &map_prefix, const std::string &gpf_filename,
+					  const std::string &fld_filename, const std::string &receptor_filename)
+{
+	if (!m_map_initialized)
+	{
 		throw vina_runtime_error("Cannot write affinity maps. Affinity maps were not initialized.");
 	}
 
@@ -436,11 +496,14 @@ void Vina::write_maps(const std::string& map_prefix, const std::string& gpf_file
 	else
 		atom_types = m_scoring_function->get_atom_types();
 
-	if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO) {
+	if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO)
+	{
 		doing("Writing Vina maps", m_verbosity, 0);
 		m_grid.write(map_prefix, atom_types, gpf_filename, fld_filename, receptor_filename);
 		done(m_verbosity, 0);
-	} else {
+	}
+	else
+	{
 		// Add electrostatics and desolvation maps
 		atom_types.push_back(AD_TYPE_SIZE);
 		atom_types.push_back(AD_TYPE_SIZE + 1);
@@ -450,24 +513,29 @@ void Vina::write_maps(const std::string& map_prefix, const std::string& gpf_file
 	}
 }
 
-std::vector< std::vector<double> > Vina::get_poses_coordinates(int how_many, double energy_range) {
+std::vector<std::vector<double>> Vina::get_poses_coordinates(int how_many, double energy_range)
+{
 	int n = 0;
 	double best_energy = 0;
-	std::vector< std::vector<double> > coordinates;
+	std::vector<std::vector<double>> coordinates;
 
-	if (how_many < 0) {
+	if (how_many < 0)
+	{
 		throw vina_runtime_error("number of poses asked must be greater than zero.");
 	}
 
-	if (energy_range < 0) {
+	if (energy_range < 0)
+	{
 		throw vina_runtime_error("energy range must be greater than zero.");
 	}
 
-	if (!m_poses.empty()) {
+	if (!m_poses.empty())
+	{
 		// Get energy from the best conf
 		best_energy = m_poses[0].e;
 
-		VINA_FOR_IN(i, m_poses) {
+		VINA_FOR_IN(i, m_poses)
+		{
 			/* Stop if:
 				- We wrote the number of conf asked
 				- If there is no conf to write
@@ -485,31 +553,38 @@ std::vector< std::vector<double> > Vina::get_poses_coordinates(int how_many, dou
 
 		// Push back the best conf in model
 		m_model.set(m_poses[0].c);
-	} else {
+	}
+	else
+	{
 		std::cerr << "WARNING: Could not find any pose coordinaates.\n";
 	}
 
 	return coordinates;
 }
 
-std::vector< std::vector<double> > Vina::get_poses_energies(int how_many, double energy_range) {
+std::vector<std::vector<double>> Vina::get_poses_energies(int how_many, double energy_range)
+{
 	int n = 0;
 	double best_energy = 0;
-	std::vector< std::vector<double> > energies;
+	std::vector<std::vector<double>> energies;
 
-	if (how_many < 0) {
+	if (how_many < 0)
+	{
 		throw vina_runtime_error("number of poses asked must be greater than zero.");
 	}
 
-	if (energy_range < 0) {
+	if (energy_range < 0)
+	{
 		throw vina_runtime_error("energy range must be greater than zero.");
 	}
 
-	if (!m_poses.empty()) {
+	if (!m_poses.empty())
+	{
 		// Get energy from the best conf
 		best_energy = m_poses[0].e;
 
-		VINA_FOR_IN(i, m_poses) {
+		VINA_FOR_IN(i, m_poses)
+		{
 			/* Stop if:
 				- We wrote the number of conf asked
 				- If there is no conf to write
@@ -525,14 +600,17 @@ std::vector< std::vector<double> > Vina::get_poses_energies(int how_many, double
 
 			n++;
 		}
-	} else {
+	}
+	else
+	{
 		std::cerr << "WARNING: Could not find any pose energies.\n";
 	}
 
 	return energies;
 }
 
-std::string Vina::vina_remarks(output_type &pose, fl lb, fl ub) {
+std::string Vina::vina_remarks(output_type &pose, fl lb, fl ub)
+{
 	std::ostringstream remark;
 
 	remark.setf(std::ios::fixed, std::ios::floatfield);
@@ -554,25 +632,30 @@ std::string Vina::vina_remarks(output_type &pose, fl lb, fl ub) {
 	return remark.str();
 }
 
-std::string Vina::get_poses(int how_many, double energy_range) {
+std::string Vina::get_poses(int how_many, double energy_range)
+{
 	int n = 0;
 	double best_energy = 0;
 	std::ostringstream out;
 	std::string remarks;
 
-	if (how_many < 0) {
+	if (how_many < 0)
+	{
 		throw vina_runtime_error("number of poses written must be greater than zero.");
 	}
 
-	if (energy_range < 0) {
+	if (energy_range < 0)
+	{
 		throw vina_runtime_error("energy range must be greater than zero.");
 	}
 
-	if (!m_poses.empty()) {
+	if (!m_poses.empty())
+	{
 		// Get energy from the best conf
 		best_energy = m_poses[0].e;
 
-		VINA_FOR_IN(i, m_poses) {
+		VINA_FOR_IN(i, m_poses)
+		{
 			/* Stop if:
 				- We wrote the number of conf asked
 				- If there is no conf to write
@@ -593,34 +676,41 @@ std::string Vina::get_poses(int how_many, double energy_range) {
 
 		// Push back the best conf in model
 		m_model.set(m_poses[0].c);
-
-	} else {
+	}
+	else
+	{
 		std::cerr << "WARNING: Could not find any poses. No poses were written.\n";
 	}
 
 	return out.str();
 }
 
-void Vina::write_poses(const std::string& output_name, int how_many, double energy_range) {
+void Vina::write_poses(const std::string &output_name, int how_many, double energy_range)
+{
 	std::string out;
 
-	if (!m_poses.empty()) {
+	if (!m_poses.empty())
+	{
 		// Open output file
 		ofile f(make_path(output_name));
 		out = get_poses(how_many, energy_range);
 		f << out;
-	} else {
+	}
+	else
+	{
 		std::cerr << "WARNING: Could not find any poses. No poses were written.\n";
 	}
 }
 
-void Vina::write_pose(const std::string& output_name, const std::string& remark) {
+void Vina::write_pose(const std::string &output_name, const std::string &remark)
+{
 	std::ostringstream format_remark;
 	format_remark.setf(std::ios::fixed, std::ios::floatfield);
 	format_remark.setf(std::ios::showpoint);
 
 	// Add REMARK keyword to be PDB valid
-	if(!remark.empty()){
+	if (!remark.empty())
+	{
 		format_remark << "REMARK " << remark << " \n";
 	}
 
@@ -628,12 +718,16 @@ void Vina::write_pose(const std::string& output_name, const std::string& remark)
 	m_model.write_structure(f, format_remark.str());
 }
 
-void Vina::randomize(const int max_steps) {
+void Vina::randomize(const int max_steps)
+{
 	// Randomize ligand/flex residues conformation
 	// Check the box was defined
-	if (!m_ligand_initialized) {
+	if (!m_ligand_initialized)
+	{
 		throw vina_runtime_error("Cannot do ligand randomization. Ligand(s) was(ere) not initialized.");
-	} else if (!m_map_initialized) {
+	}
+	else if (!m_map_initialized)
+	{
 		throw vina_runtime_error("Cannot do ligand randomization. Affinity maps were not initialized.");
 	}
 
@@ -650,13 +744,15 @@ void Vina::randomize(const int max_steps) {
 
 	sstm << "Randomize conformation (random seed: " << seed << ")";
 	doing(sstm.str(), m_verbosity, 0);
-	VINA_FOR(i, max_steps) {
+	VINA_FOR(i, max_steps)
+	{
 		c = init_conf;
 		c.randomize(m_grid.corner1(), m_grid.corner2(), generator);
 		m_model.set(c);
 		penalty = m_model.clash_penalty();
 
-		if (i == 0 || penalty < best_clash_penalty) {
+		if (i == 0 || penalty < best_clash_penalty)
+		{
 			best_conf = c;
 			best_clash_penalty = penalty;
 		}
@@ -665,12 +761,14 @@ void Vina::randomize(const int max_steps) {
 
 	m_model.set(best_conf);
 
-	if (m_verbosity > 1) {
+	if (m_verbosity > 1)
+	{
 		std::cout << "Clash penalty: " << best_clash_penalty << "\n";
 	}
 }
 
-void Vina::show_score(const std::vector<double> energies) {
+void Vina::show_score(const std::vector<double> energies)
+{
 	std::cout << "Estimated Free Energy of Binding   : " << std::fixed << std::setprecision(3) << energies[0] << " (kcal/mol) [=(1)+(2)+(3)-(4)]\n";
 	std::cout << "(1) Final Intermolecular Energy    : " << std::fixed << std::setprecision(3) << energies[1] + energies[2] << " (kcal/mol)\n";
 	std::cout << "    Ligand - Receptor              : " << std::fixed << std::setprecision(3) << energies[1] << " (kcal/mol)\n";
@@ -680,14 +778,18 @@ void Vina::show_score(const std::vector<double> energies) {
 	std::cout << "    Flex   - Receptor              : " << std::fixed << std::setprecision(3) << energies[3] << " (kcal/mol)\n";
 	std::cout << "    Flex   - Flex side chains      : " << std::fixed << std::setprecision(3) << energies[4] << " (kcal/mol)\n";
 	std::cout << "(3) Torsional Free Energy          : " << std::fixed << std::setprecision(3) << energies[6] << " (kcal/mol)\n";
-	if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO) {
+	if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO)
+	{
 		std::cout << "(4) Unbound System's Energy        : " << std::fixed << std::setprecision(3) << energies[7] << " (kcal/mol)\n";
-	} else {
+	}
+	else
+	{
 		std::cout << "(4) Unbound System's Energy [=(2)] : " << std::fixed << std::setprecision(3) << energies[7] << " (kcal/mol)\n";
 	}
 }
 
-std::vector<double> Vina::score(double intramolecular_energy) {
+std::vector<double> Vina::score(double intramolecular_energy)
+{
 	// Score the current conf in the model
 	double total = 0;
 	double inter = 0;
@@ -702,12 +804,13 @@ std::vector<double> Vina::score(double intramolecular_energy) {
 	const vec authentic_v(1000, 1000, 1000);
 	std::vector<double> energies;
 
-	if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO) {
+	if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO)
+	{
 		// Inter
 		if (m_no_refine || !m_receptor_initialized)
 			all_grids = m_grid.eval(m_model, authentic_v[1]); // [1] ligand & flex -- grid
 		else
-			all_grids = m_non_cache.eval(m_model, authentic_v[1]); // [1] ligand & flex -- grid
+			all_grids = m_non_cache.eval(m_model, authentic_v[1]);			   // [1] ligand & flex -- grid
 		inter_pairs = m_model.eval_inter(m_precalculated_byatom, authentic_v); // [1] ligand -- flex
 		// Intra
 		if (m_no_refine || !m_receptor_initialized)
@@ -723,15 +826,17 @@ std::vector<double> Vina::score(double intramolecular_energy) {
 		total = m_scoring_function->conf_independent(m_model, inter + intra - intramolecular_energy); // we pass intermolecular energy from the best pose
 		// Torsion, we want to know how much torsion penalty was added to the total energy
 		conf_independent = total - (inter + intra - intramolecular_energy);
-	} else {
+	}
+	else
+	{
 		// Inter
-		lig_grids = m_ad4grid.eval(m_model, authentic_v[1]); // [1] ligand -- grid
+		lig_grids = m_ad4grid.eval(m_model, authentic_v[1]);				   // [1] ligand -- grid
 		inter_pairs = m_model.eval_inter(m_precalculated_byatom, authentic_v); // [1] ligand -- flex
 		inter = lig_grids + inter_pairs;
 		// Intra
-		flex_grids = m_ad4grid.eval_intra(m_model, authentic_v[1]); // [1] flex -- grid
+		flex_grids = m_ad4grid.eval_intra(m_model, authentic_v[1]);		  // [1] flex -- grid
 		intra_pairs = m_model.evalo(m_precalculated_byatom, authentic_v); // [1] flex_i -- flex_i and flex_i -- flex_j
-		lig_intra = m_model.evali(m_precalculated_byatom, authentic_v); // [2] ligand_i -- ligand_i
+		lig_intra = m_model.evali(m_precalculated_byatom, authentic_v);	  // [2] ligand_i -- ligand_i
 		intra = flex_grids + intra_pairs + lig_intra;
 		// Torsion
 		conf_independent = m_scoring_function->conf_independent(m_model, 0); // [3] we can pass e=0 because we do not modify the energy like in vina
@@ -747,31 +852,41 @@ std::vector<double> Vina::score(double intramolecular_energy) {
 	energies.push_back(lig_intra);
 	energies.push_back(conf_independent);
 
-	if (m_sf_choice == SF_VINA  || m_sf_choice == SF_VINARDO) {
+	if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO)
+	{
 		energies.push_back(intramolecular_energy);
-	} else {
+	}
+	else
+	{
 		energies.push_back(intra);
 	}
 
 	return energies;
 }
 
-std::vector<double> Vina::score() {
+std::vector<double> Vina::score()
+{
 	// Score the current conf in the model
 	// Check if ff and ligand were initialized
 	// Check if the ligand is not outside the box
-	if (!m_ligand_initialized) {
+	if (!m_ligand_initialized)
+	{
 		throw vina_runtime_error("Cannot score the pose. Ligand(s) was(ere) not initialized.");
-	} else if (!m_map_initialized) {
+	}
+	else if (!m_map_initialized)
+	{
 		throw vina_runtime_error("Cannot score the pose. Affinity maps were not initialized.");
-	} else if (!m_grid.is_in_grid(m_model)) {
+	}
+	else if (!m_grid.is_in_grid(m_model))
+	{
 		throw vina_runtime_error("The ligand is outside the grid box. Increase the size of the grid box or center it accordingly around the ligand.");
 	}
 
 	double intramolecular_energy = 0;
 	const vec authentic_v(1000, 1000, 1000);
 
-	if(m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO) {
+	if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO)
+	{
 		intramolecular_energy = m_model.eval_intramolecular(m_precalculated_byatom, m_grid, authentic_v);
 	}
 
@@ -779,7 +894,8 @@ std::vector<double> Vina::score() {
 	return energies;
 }
 
-std::vector<double> Vina::optimize(output_type& out, int max_steps) {
+std::vector<double> Vina::optimize(output_type &out, int max_steps)
+{
 	// Local optimization of the ligand conf
 	change g(m_model.get_size());
 	quasi_newton quasi_newton_par;
@@ -790,14 +906,16 @@ std::vector<double> Vina::optimize(output_type& out, int max_steps) {
 	int evalcount = 0;
 
 	// Define the number minimization steps based on the number moving atoms
-	if (max_steps == 0) {
+	if (max_steps == 0)
+	{
 		max_steps = unsigned((25 + m_model.num_movable_atoms()) / 3);
 		if (m_verbosity > 1)
 			std::cout << "Number of local optimization steps: " << max_steps << "\n";
 	}
 	quasi_newton_par.max_steps = max_steps;
 
-	if (m_verbosity > 1) {
+	if (m_verbosity > 1)
+	{
 		std::cout << "Before local optimization:\n";
 		energies_before_opt = score();
 		show_score(energies_before_opt);
@@ -805,13 +923,17 @@ std::vector<double> Vina::optimize(output_type& out, int max_steps) {
 
 	doing("Performing local search", m_verbosity, 0);
 	// Try 5 five times to optimize locally the conformation
-	VINA_FOR(p, 5) {
-		if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO) {
-			quasi_newton_par(m_model, m_precalculated_byatom, m_grid,    out, g, authentic_v, evalcount);
+	VINA_FOR(p, 5)
+	{
+		if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO)
+		{
+			quasi_newton_par(m_model, m_precalculated_byatom, m_grid, out, g, authentic_v, evalcount);
 			// Break if we succeed to bring (back) the ligand within the grid
 			if (m_grid.is_in_grid(m_model))
 				break;
-		} else {
+		}
+		else
+		{
 			quasi_newton_par(m_model, m_precalculated_byatom, m_ad4grid, out, g, authentic_v, evalcount);
 			if (m_ad4grid.is_in_grid(m_model))
 				break;
@@ -824,27 +946,36 @@ std::vector<double> Vina::optimize(output_type& out, int max_steps) {
 	return energies_after_opt;
 }
 
-std::vector<double> Vina::optimize(int max_steps) {
+std::vector<double> Vina::optimize(int max_steps)
+{
 	// Local optimization of the ligand conf
 	// Check if ff, box and ligand were initialized
 	// Check if the ligand is not outside the box
-	if (!m_ligand_initialized) {
+	if (!m_ligand_initialized)
+	{
 		throw vina_runtime_error("Cannot do the optimization. Ligand(s) was(ere) not initialized.");
-	} else if (!m_map_initialized) {
+	}
+	else if (!m_map_initialized)
+	{
 		throw vina_runtime_error("Cannot do the optimization. Affinity maps were not initialized.");
-	} else if (!m_grid.is_in_grid(m_model)) {
+	}
+	else if (!m_grid.is_in_grid(m_model))
+	{
 		throw vina_runtime_error("The ligand is outside the grid box. Increase the size of the grid box or center it accordingly around the ligand.");
 	}
 
 	double e = 0;
 	conf c;
 
-	if (!m_poses.empty()) {
+	if (!m_poses.empty())
+	{
 		// if m_poses is not empty, it means that we did a docking before
 		// But it is really that useful to minimize after docking?
 		e = m_poses[0].e;
 		c = m_poses[0].c;
-	} else {
+	}
+	else
+	{
 		c = m_model.get_initial_conf();
 	}
 
@@ -855,25 +986,33 @@ std::vector<double> Vina::optimize(int max_steps) {
 	return energies;
 }
 
-output_container Vina::remove_redundant(const output_container &in, fl min_rmsd) {
+output_container Vina::remove_redundant(const output_container &in, fl min_rmsd)
+{
 	output_container tmp;
 	VINA_FOR_IN(i, in)
 	add_to_output_container(tmp, in[i], min_rmsd, in.size());
 	return tmp;
 }
 
-void Vina::global_search(const int exhaustiveness, const int n_poses, const double min_rmsd, const int max_evals) {
+void Vina::global_search(const int exhaustiveness, const int n_poses, const double min_rmsd, const int max_evals)
+{
 	// Vina search (Monte-carlo and local optimization)
 	// Check if ff, box and ligand were initialized
-	if (!m_ligand_initialized) {
+	if (!m_ligand_initialized)
+	{
 		throw vina_runtime_error("Cannot do the global search. Ligand(s) was(ere) not initialized.");
-	} else if (!m_map_initialized) {
+	}
+	else if (!m_map_initialized)
+	{
 		throw vina_runtime_error("Cannot do the global search. Affinity maps were not initialized.");
-	} else if (exhaustiveness < 1) {
+	}
+	else if (exhaustiveness < 1)
+	{
 		throw vina_runtime_error("Exhaustiveness must be 1 or greater");
 	}
 
-	if (exhaustiveness < m_cpu) {
+	if (exhaustiveness < m_cpu)
+	{
 		std::cerr << "WARNING: At low exhaustiveness, it may be impossible to utilize all CPUs.\n";
 	}
 
@@ -902,9 +1041,12 @@ void Vina::global_search(const int exhaustiveness, const int n_poses, const doub
 	// Docking search
 	sstm << "Performing docking (random seed: " << m_seed << ")";
 	doing(sstm.str(), m_verbosity, 0);
-	if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO) {
-		parallelmc(m_model, poses, m_precalculated_byatom,    m_grid, m_grid.corner1(), m_grid.corner2(), generator, m_progress_callback);
-	} else {
+	if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO)
+	{
+		parallelmc(m_model, poses, m_precalculated_byatom, m_grid, m_grid.corner1(), m_grid.corner2(), generator, m_progress_callback);
+	}
+	else
+	{
 		parallelmc(m_model, poses, m_precalculated_byatom, m_ad4grid, m_ad4grid.corner1(), m_ad4grid.corner2(), generator, m_progress_callback);
 	}
 	done(m_verbosity, 1);
@@ -912,26 +1054,31 @@ void Vina::global_search(const int exhaustiveness, const int n_poses, const doub
 	// Docking post-processing and rescoring
 	poses = remove_redundant(poses, min_rmsd);
 
-	if (!poses.empty()) {
+	if (!poses.empty())
+	{
 		// For the Vina scoring function, we take the intramolecular energy from the best pose
 		// the order must not change because of non-decreasing g (see paper), but we'll re-sort in case g is non strictly increasing
-		if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO) {
+		if (m_sf_choice == SF_VINA || m_sf_choice == SF_VINARDO)
+		{
 			// Refine poses if no_refine is false and got receptor
-			if (!m_no_refine & m_receptor_initialized) {
+			if (!m_no_refine & m_receptor_initialized)
+			{
 				change g(m_model.get_size());
 				quasi_newton quasi_newton_par;
-				//std::vector<double> energies_before_opt;
-				//std::vector<double> energies_after_opt;
+				// std::vector<double> energies_before_opt;
+				// std::vector<double> energies_after_opt;
 				int evalcount = 0;
 				const fl slope = 1e6;
 				m_non_cache.slope = slope;
 				quasi_newton_par.max_steps = unsigned((25 + m_model.num_movable_atoms()) / 3);
 
-				VINA_FOR_IN(i, poses){
-					VINA_FOR(p, 5){
-						m_non_cache.slope = 100 * std::pow(10.0, 2.0*p);
+				VINA_FOR_IN(i, poses)
+				{
+					VINA_FOR(p, 5)
+					{
+						m_non_cache.slope = 100 * std::pow(10.0, 2.0 * p);
 						quasi_newton_par(m_model, m_precalculated_byatom, m_non_cache, poses[i], g, authentic_v, evalcount);
-						if(m_non_cache.within(m_model))
+						if (m_non_cache.within(m_model))
 							break;
 					}
 					poses[i].coords = m_model.get_heavy_atom_movable_coords();
@@ -942,8 +1089,8 @@ void Vina::global_search(const int exhaustiveness, const int n_poses, const doub
 					m_model.set(poses[i].c);
 					double all_grids = m_non_cache.eval(m_model, authentic_v[1]);
 					double inter_pairs = m_model.eval_inter(m_precalculated_byatom, authentic_v); // ligand -- flex
-					double intra_pairs = m_model.evalo(m_precalculated_byatom, authentic_v); // flex_i -- flex_i and flex_i -- flex_j
-					double lig_intra = m_model.evali(m_precalculated_byatom, authentic_v); // ligand_i -- ligand_i
+					double intra_pairs = m_model.evalo(m_precalculated_byatom, authentic_v);	  // flex_i -- flex_i and flex_i -- flex_j
+					double lig_intra = m_model.evali(m_precalculated_byatom, authentic_v);		  // ligand_i -- ligand_i
 					poses[i].e = all_grids + inter_pairs + intra_pairs + lig_intra;
 				}
 			}
@@ -956,7 +1103,8 @@ void Vina::global_search(const int exhaustiveness, const int n_poses, const doub
 				intramolecular_energy = m_model.eval_intramolecular(m_precalculated_byatom, m_non_cache, authentic_v);
 		}
 
-		VINA_FOR_IN(i, poses) {
+		VINA_FOR_IN(i, poses)
+		{
 			if (m_verbosity > 1)
 				std::cout << "ENERGY FROM SEARCH: " << poses[i].e << "\n";
 
@@ -969,10 +1117,11 @@ void Vina::global_search(const int exhaustiveness, const int n_poses, const doub
 			poses[i].inter = energies[1] + energies[2];
 			poses[i].intra = energies[3] + energies[4] + energies[5];
 			poses[i].total = poses[i].inter + poses[i].intra; // cost function for optimization
-			poses[i].conf_independent = energies[6]; // "torsion"
-			poses[i].unbound = energies[7]; // specific to each scoring function
+			poses[i].conf_independent = energies[6];		  // "torsion"
+			poses[i].unbound = energies[7];					  // specific to each scoring function
 
-			if (m_verbosity > 1) {
+			if (m_verbosity > 1)
+			{
 				std::cout << "FINAL ENERGY: \n";
 				show_score(energies);
 			}
@@ -988,14 +1137,16 @@ void Vina::global_search(const int exhaustiveness, const int n_poses, const doub
 		m_model.set(poses[0].c);
 		best_model = m_model;
 
-		if (m_verbosity > 0) {
+		if (m_verbosity > 0)
+		{
 			std::cout << '\n';
 			std::cout << "mode |   affinity | dist from best mode\n";
 			std::cout << "     | (kcal/mol) | rmsd l.b.| rmsd u.b.\n";
 			std::cout << "-----+------------+----------+----------\n";
 		}
 
-		VINA_FOR_IN(i, poses) {
+		VINA_FOR_IN(i, poses)
+		{
 			m_model.set(poses[i].c);
 
 			// Get RMSD between current pose and best_model
@@ -1003,7 +1154,8 @@ void Vina::global_search(const int exhaustiveness, const int n_poses, const doub
 			poses[i].lb = m_model.rmsd_lower_bound(r);
 			poses[i].ub = m_model.rmsd_upper_bound(r);
 
-			if (m_verbosity > 0) {
+			if (m_verbosity > 0)
+			{
 				std::cout << std::setw(4) << i + 1 << "    " << std::setw(9) << std::setprecision(4) << poses[i].e;
 				std::cout << "  " << std::setw(9) << std::setprecision(4) << poses[i].lb;
 				std::cout << "  " << std::setw(9) << std::setprecision(4) << poses[i].ub << "\n";
@@ -1012,7 +1164,9 @@ void Vina::global_search(const int exhaustiveness, const int n_poses, const doub
 
 		// Clean up by putting back the best pose in model
 		m_model.set(poses[0].c);
-	} else {
+	}
+	else
+	{
 		std::cerr << "WARNING: Zero poses in output container after global search. This should not be happening and is likely a bug.\n";
 		std::cerr << "WARNING: If possible, please file a bug report with your input files and random seed on GitHub.\n";
 	}
@@ -1021,9 +1175,10 @@ void Vina::global_search(const int exhaustiveness, const int n_poses, const doub
 	m_poses = poses;
 }
 
-Vina::~Vina() {
-	//OpenBabel::OBMol m_mol;
-	// model and poses
+Vina::~Vina()
+{
+	// OpenBabel::OBMol m_mol;
+	//  model and poses
 	model m_receptor;
 	model m_model;
 	output_container m_poses;
